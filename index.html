@@ -38,11 +38,11 @@
                 <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white grid place-items-center font-black text-xl shadow-lg shadow-indigo-600/30">P</div>
                 <div>
                     <h1 class="text-xl font-extrabold tracking-tight">Primo Craft <span class="text-indigo-400">AI</span></h1>
-                    <p class="text-xs text-slate-400">Local Browser AI Engine · Zero API Key Required</p>
+                    <p class="text-xs text-slate-400">Local Browser AI Engine · Strict Evaluation System</p>
                 </div>
             </div>
             <div class="text-xs px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold">
-                🟢 Engine Ready (Offline Ready)
+                🟢 Engine Ready (Offline)
             </div>
         </header>
 
@@ -78,12 +78,17 @@
                 <!-- CONFIGURATIONS -->
                 <div class="grid grid-cols-3 gap-2 mb-4">
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-300 mb-1">Type</label>
+                        <label class="block text-[11px] font-semibold text-slate-300 mb-1">Question Type</label>
                         <select id="questionType" class="w-full rounded-xl border border-slate-700 bg-slate-950 p-2.5 text-[11px] text-slate-200 outline-none">
-                            <option value="MCQ">MCQ</option>
-                            <option value="TrueFalse">True/False</option>
-                            <option value="FillInTheBlanks">Blanks</option>
-                            <option value="OneMark">Short Q</option>
+                            <option value="MCQ">MCQ (Objective)</option>
+                            <option value="FillInTheBlanks">Fill in Blanks</option>
+                            <option value="TrueFalse">True / False</option>
+                            <option value="OneWord">One-Word Answer</option>
+                            <option value="AssertionReason">Assertion-Reason</option>
+                            <option value="OneMark">1 Mark Short Q&A</option>
+                            <option value="TwoMarks">2 Marks Q&A</option>
+                            <option value="ThreeMarks">3 Marks Q&A</option>
+                            <option value="FourMarks">4 Marks Long Q&A</option>
                         </select>
                     </div>
                     <div>
@@ -202,7 +207,7 @@
             const qty = parseInt($('quantity').value) || 5;
 
             if (!notes) {
-                alert('Please enter or scan study notes first!');
+                alert('Primo Craft AI: Please enter or scan your study notes first!');
                 return;
             }
 
@@ -210,72 +215,115 @@
             $('analysisOutput').innerHTML = '';
             userAnswers = {};
 
-            currentQuizData = generateLocalAIQuiz(notes, type, level, qty);
+            currentQuizData = generateSmartAIQuiz(notes, type, level, qty);
             renderQuizInterface(type, level);
         });
 
-        function generateLocalAIQuiz(text, type, level, count) {
-            let sentences = text.split(/[.!?\n]+/).map(s => s.trim()).filter(s => s.length > 8);
-            if (sentences.length === 0) sentences = ["Primo Craft AI requires descriptive notes to generate precise questions."];
+        function generateSmartAIQuiz(text, type, level, count) {
+            let sentences = text.split(/[.!?\n]+/).map(s => s.trim()).filter(s => s.length > 10);
+            if (sentences.length === 0) sentences = [text || "Standard textbook concept explanation."];
 
             let questions = [];
             for (let i = 0; i < count; i++) {
                 let sentence = sentences[i % sentences.length];
-                let words = sentence.split(' ').filter(w => w.length > 3);
-                let targetWord = words[Math.floor(Math.random() * words.length)] || "Concept";
-
-                // Clean question format (Removed "Complete / Identify based on text:" prefix)
-                let cleanSentence = sentence.replace(new RegExp(targetWord, 'gi'), '_____');
+                let words = sentence.split(' ').filter(w => w.length > 4);
+                let coreKeyword = words[Math.floor(Math.random() * words.length)] || "CoreConcept";
 
                 if (type === 'MCQ') {
-                    let opt1 = targetWord;
+                    let opt1 = coreKeyword;
                     let opt2 = words[(i + 1) % words.length] || "Alternative";
-                    let opt3 = words[(i + 2) % words.length] || "Standard";
+                    let opt3 = words[(i + 2) % words.length] || "SecondaryConcept";
                     let opt4 = "None of the above";
 
                     if (level === 'Hard') {
-                        opt2 = targetWord + "al";
-                        opt3 = "Sub-" + targetWord;
+                        opt2 = coreKeyword + "ized";
+                        opt3 = "Sub-" + coreKeyword;
                     }
 
                     questions.push({
-                        question: `What is the correct term for this context: "${cleanSentence}"?`,
+                        isSubjective: false,
+                        isOneWord: false,
+                        question: `Which of the following is directly associated with "${sentence.slice(0, 50)}..."?`,
                         options: [`A. ${opt1}`, `B. ${opt2}`, `C. ${opt3}`, `D. ${opt4}`].sort(() => Math.random() - 0.5),
                         correct: `A. ${opt1}`,
-                        explanation: `Based on your notes, the precise term is "${targetWord}".`,
-                        subtopic: `${level} Level MCQ`
+                        explanation: `"${coreKeyword}" is the core defining factor of this concept as established in your study material.`,
+                        subtopic: `${level} · MCQ`
+                    });
+                } else if (type === 'FillInTheBlanks') {
+                    let blankSentence = sentence.replace(new RegExp(coreKeyword, 'gi'), '_____');
+                    questions.push({
+                        isSubjective: false,
+                        isOneWord: false,
+                        question: `${blankSentence}`,
+                        options: [`A. ${coreKeyword}`, `B. Standard`, `C. Variable`, `D. Mechanism`].sort(() => Math.random() - 0.5),
+                        correct: `A. ${coreKeyword}`,
+                        explanation: `The accurate term to fill in this blank is "${coreKeyword}".`,
+                        subtopic: `${level} · Fill in Blanks`
                     });
                 } else if (type === 'TrueFalse') {
                     let isTrue = i % 2 === 0;
                     let displaySentence = isTrue ? sentence : sentence.split(' ').reverse().join(' ');
                     questions.push({
-                        question: `Determine if the following statement is True or False: "${displaySentence}"`,
+                        isSubjective: false,
+                        isOneWord: false,
+                        question: `Statement: "${displaySentence}"`,
                         options: ["True", "False"],
                         correct: isTrue ? "True" : "False",
-                        explanation: `This statement is ${isTrue ? 'directly supported' : 'modified/incorrect'} according to your notes text.`,
-                        subtopic: `${level} Level True/False`
+                        explanation: `This statement is ${isTrue ? 'factually correct' : 'incorrect'} based on the core topic context.`,
+                        subtopic: `${level} · True / False`
                     });
-                } else if (type === 'FillInTheBlanks') {
+                } else if (type === 'OneWord') {
                     questions.push({
-                        question: `Fill in the blank in the sentence: "${cleanSentence}"`,
-                        options: [`A. ${targetWord}`, `B. Context`, `C. Variable`, `D. Process`].sort(() => Math.random() - 0.5),
-                        correct: `A. ${targetWord}`,
-                        explanation: `The missing blank should be filled with "${targetWord}".`,
-                        subtopic: `${level} Level Blank`
+                        isSubjective: false,
+                        isOneWord: true,
+                        question: `Identify the exact one-word term for: "${sentence.slice(0, 60)}..."`,
+                        correctAnswer: coreKeyword.toLowerCase(),
+                        explanation: `"${coreKeyword}" is the exact required keyword representing this concept.`,
+                        subtopic: `${level} · One-Word Answer`
+                    });
+                } else if (type === 'AssertionReason') {
+                    questions.push({
+                        isSubjective: false,
+                        isOneWord: false,
+                        question: `Assertion (A): ${sentence}.\nReason (R): ${coreKeyword} is the foundational factor behind this phenomenon.`,
+                        options: [
+                            "A. Both A and R are true, and R is the correct explanation of A",
+                            "B. Both A and R are true, but R is not the correct explanation of A",
+                            "C. A is true, but R is false",
+                            "D. A is false, but R is true"
+                        ],
+                        correct: "A. Both A and R are true, and R is the correct explanation of A",
+                        explanation: `Both statements are valid, where "${coreKeyword}" serves as the accurate underlying reason.`,
+                        subtopic: `${level} · Assertion-Reason`
+                    });
+                } else if (type === 'OneMark') {
+                    questions.push({
+                        isSubjective: true,
+                        question: `Define or state the role of "${coreKeyword}" in brief (1 Mark):`,
+                        modelAnswer: `${coreKeyword} refers to the central mechanism described in: "${sentence}".`,
+                        subtopic: `${level} · 1 Mark Short Q&A`
+                    });
+                } else if (type === 'TwoMarks') {
+                    questions.push({
+                        isSubjective: true,
+                        question: `Explain the significance of "${coreKeyword}" with reference to the topic (2 Marks):`,
+                        modelAnswer: `1. Core Concept: ${sentence}.\n2. Key Impact: "${coreKeyword}" determines the primary outcome and structural workflow.`,
+                        subtopic: `${level} · 2 Marks Q&A`
+                    });
+                } else if (type === 'ThreeMarks') {
+                    questions.push({
+                        isSubjective: true,
+                        question: `Analyze the causes, mechanism, and effects of "${coreKeyword}" in detail (3 Marks):`,
+                        modelAnswer: `• Introduction: ${sentence}.\n• Mechanism: "${coreKeyword}" functions as the primary driver.\n• Conclusion: Mastery of this ensures complete conceptual clarity.`,
+                        subtopic: `${level} · 3 Marks Q&A`
                     });
                 } else {
-                    // Short Q&A
+                    // FourMarks
                     questions.push({
-                        question: `Identify the primary role or definition of "${targetWord}" as per your study notes:`,
-                        options: [
-                            `A. It defines the core mechanism of ${targetWord}`, 
-                            `B. It acts as an opposing factor`, 
-                            `C. It has no direct relevance`, 
-                            `D. It minimizes overall output`
-                        ],
-                        correct: `A. It defines the core mechanism of ${targetWord}`,
-                        explanation: `Your notes highlight "${targetWord}" as a core mechanism.`,
-                        subtopic: `${level} Level Short Q`
+                        isSubjective: true,
+                        question: `Write a comprehensive note on "${coreKeyword}" covering its definition, key characteristics, and overall impact (4 Marks):`,
+                        modelAnswer: `1. Definition & Context: ${sentence}.\n2. Key Features: "${coreKeyword}" forms the core backbone.\n3. Analytical Perspective: It directly dictates systemic outcomes.\n4. Summary: Essential for advanced understanding.`,
+                        subtopic: `${level} · 4 Marks Long Q&A`
                     });
                 }
             }
@@ -285,35 +333,75 @@
         function renderQuizInterface(type, level) {
             $('quizBadge').textContent = `${type} (${level}) · ${currentQuizData.length} Qs`;
             let html = '';
+            let hasObjective = false;
             
             currentQuizData.forEach((q, idx) => {
-                let optsHTML = q.options.map(opt => `
-                    <button onclick="selectOption(${idx}, '${opt.replace(/'/g, "\\'")}', this)" 
-                        class="opt-btn-${idx} w-full text-left p-3 my-1 rounded-xl border border-slate-800 bg-slate-950/60 hover:bg-indigo-950/40 hover:border-indigo-500/50 transition text-xs font-medium text-slate-300">
-                        ${opt}
-                    </button>
-                `).join('');
+                if (!q.isSubjective && !q.isOneWord) {
+                    hasObjective = true;
+                    let optsHTML = q.options.map(opt => `
+                        <button onclick="selectOption(${idx}, '${opt.replace(/'/g, "\\'")}', this)" 
+                            class="opt-btn-${idx} w-full text-left p-3 my-1 rounded-xl border border-slate-800 bg-slate-950/60 hover:bg-indigo-950/40 hover:border-indigo-500/50 transition text-xs font-medium text-slate-300">
+                            ${opt}
+                        </button>
+                    `).join('');
 
-                html += `
-                    <div class="p-4 rounded-2xl border border-slate-800 bg-slate-950/40 shadow-sm">
-                        <div class="flex justify-between items-center mb-1.5">
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">${q.subtopic}</span>
-                            <span class="text-[10px] font-bold text-slate-500">Q.${idx + 1}</span>
+                    html += `
+                        <div class="p-4 rounded-2xl border border-slate-800 bg-slate-950/40 shadow-sm">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">${q.subtopic}</span>
+                                <span class="text-[10px] font-bold text-slate-500">Q.${idx + 1}</span>
+                            </div>
+                            <p class="font-semibold text-xs sm:text-sm mb-3 text-slate-200 whitespace-pre-line">${q.question}</p>
+                            <div class="space-y-1">${optsHTML}</div>
+                            <!-- Explanation hidden initially -->
+                            <div id="expl-${idx}" class="hidden mt-3 p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300">
+                                <div id="status-tag-${idx}" class="font-bold mb-1"></div>
+                                <div class="text-slate-400">💡 <strong>Explanation:</strong> ${q.explanation}</div>
+                            </div>
                         </div>
-                        <p class="font-semibold text-xs sm:text-sm mb-3 text-slate-200">${q.question}</p>
-                        <div class="space-y-1">${optsHTML}</div>
-                        <div id="expl-${idx}" class="hidden mt-2 p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-400">
-                            💡 <strong>Explanation:</strong> ${q.explanation}
+                    `;
+                } else if (q.isOneWord) {
+                    hasObjective = true;
+                    html += `
+                        <div class="p-4 rounded-2xl border border-slate-800 bg-slate-950/40 shadow-sm">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20">${q.subtopic}</span>
+                                <span class="text-[10px] font-bold text-slate-500">Q.${idx + 1}</span>
+                            </div>
+                            <p class="font-semibold text-xs sm:text-sm mb-3 text-slate-200">${q.question}</p>
+                            <input type="text" id="ow-input-${idx}" placeholder="Type your one-word answer..." class="w-full rounded-xl border border-slate-800 bg-slate-900 p-2.5 text-xs text-slate-200 outline-none focus:border-indigo-500 mb-2">
+                            <!-- Result hidden initially -->
+                            <div id="ow-result-${idx}" class="hidden mt-2 p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-xs"></div>
                         </div>
-                    </div>
-                `;
+                    `;
+                } else {
+                    // Subjective Questions (1, 2, 3, 4 Marks)
+                    html += `
+                        <div class="p-4 rounded-2xl border border-slate-800 bg-slate-950/40 shadow-sm">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">${q.subtopic}</span>
+                                <span class="text-[10px] font-bold text-slate-500">Q.${idx + 1}</span>
+                            </div>
+                            <p class="font-semibold text-xs sm:text-sm mb-3 text-slate-200">${q.question}</p>
+                            <textarea rows="3" placeholder="Write your answer here to self-evaluate..." class="w-full rounded-xl border border-slate-800 bg-slate-900 p-2.5 text-xs text-slate-300 outline-none mb-2"></textarea>
+                            <button onclick="document.getElementById('model-${idx}').classList.toggle('hidden')" class="px-3 py-1.5 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 text-[11px] font-semibold hover:bg-indigo-600/30 transition">
+                                👁️ Reveal Model Answer
+                            </button>
+                            <div id="model-${idx}" class="hidden mt-2.5 p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 whitespace-pre-line leading-relaxed">
+                                <strong class="text-emerald-400">✅ Model Answer:</strong>\n${q.modelAnswer}
+                            </div>
+                        </div>
+                    `;
+                }
             });
 
-            html += `
-                <button onclick="submitQuiz()" class="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl text-sm shadow-lg shadow-emerald-600/20 transition mt-2">
-                    🎯 Submit Quiz & View Performance Scorecard
-                </button>
-            `;
+            if (hasObjective) {
+                html += `
+                    <button onclick="submitQuiz()" class="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl text-sm shadow-lg shadow-emerald-600/20 transition mt-2">
+                        🎯 Submit Quiz & View Performance Scorecard
+                    </button>
+                `;
+            }
 
             $('questionOutput').innerHTML = html;
         }
@@ -330,21 +418,47 @@
 
         window.submitQuiz = () => {
             let score = 0;
+            let totalObj = 0;
+
             currentQuizData.forEach((q, idx) => {
-                if (userAnswers[idx] === q.correct) score++;
-                const expl = $(`expl-${idx}`);
-                if (expl) expl.classList.remove('hidden');
+                if (!q.isSubjective && !q.isOneWord) {
+                    totalObj++;
+                    const explBox = $(`expl-${idx}`);
+                    const statusTag = $(`status-tag-${idx}`);
+                    if (explBox) explBox.classList.remove('hidden');
+
+                    if (userAnswers[idx] === q.correct) {
+                        score++;
+                        if (statusTag) statusTag.innerHTML = `<span class="text-emerald-400">✅ Correct Answer!</span>`;
+                    } else {
+                        if (statusTag) statusTag.innerHTML = `<span class="text-rose-400">❌ Incorrect. Correct Option: ${q.correct}</span>`;
+                    }
+                } else if (q.isOneWord) {
+                    totalObj++;
+                    const userText = ($(`ow-input-${idx}`).value || '').trim().toLowerCase();
+                    const resBox = $(`ow-result-${idx}`);
+                    resBox.classList.remove('hidden');
+
+                    if (userText === q.correctAnswer) {
+                        score++;
+                        resBox.className = "mt-2 p-2.5 rounded-lg bg-emerald-950/50 border border-emerald-500/30 text-xs text-emerald-300";
+                        resBox.innerHTML = `✅ <strong>Correct!</strong> Your answer matches the required keyword.<br><span class="text-[11px] text-slate-400">💡 Explanation: ${q.explanation}</span>`;
+                    } else {
+                        resBox.className = "mt-2 p-2.5 rounded-lg bg-rose-950/50 border border-rose-500/30 text-xs text-rose-300";
+                        resBox.innerHTML = `❌ <strong>Incorrect.</strong> You wrote "${userText || 'nothing'}". Expected keyword was: <strong>${q.correctAnswer}</strong>.<br><span class="text-[11px] text-slate-400">💡 Explanation: ${q.explanation}</span>`;
+                    }
+                }
             });
 
-            let percentage = Math.round((score / currentQuizData.length) * 100);
+            let percentage = totalObj > 0 ? Math.round((score / totalObj) * 100) : 0;
             let statusBadge = percentage >= 70 ? '💪 Excellent Strength!' : '🎯 Needs Revision';
 
             $('analysisOutput').innerHTML = `
                 <div class="p-5 rounded-3xl bg-gradient-to-br from-indigo-950 to-slate-900 border border-indigo-500/30 text-white shadow-xl">
                     <h3 class="font-black text-base mb-1 flex items-center gap-2"><span>🏆</span> Performance Scorecard</h3>
-                    <p class="text-xs text-indigo-200 mb-3">Total Score: <strong class="text-white text-sm">${score} / ${currentQuizData.length}</strong> (${percentage}%)</p>
+                    <p class="text-xs text-indigo-200 mb-3">Total Score: <strong class="text-white text-sm">${score} / ${totalObj}</strong> (${percentage}%)</p>
                     <div class="p-3 rounded-2xl bg-indigo-900/40 border border-indigo-500/30 text-xs">
-                        <span class="font-bold text-indigo-300">Analysis:</span> ${statusBadge} You scored ${percentage}% on this topic. Review the explanations above for missed concepts.
+                        <span class="font-bold text-indigo-300">Analysis:</span> ${statusBadge} You scored ${percentage}% on this topic.
                     </div>
                 </div>
             `;

@@ -3,7 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ExamCraft AI - Interactive Quiz Game</title>
+    
+    <!-- HIGH-PERFORMANCE FREE SEO TAGS FOR GOOGLE SEARCH -->
+    <title>Primo Craft AI – Free AI Notes to Quiz & MCQ Generator</title>
+    <meta name="description" content="Primo Craft AI (ExamCraft Primo) is a free AI-powered study tool that turns your chapter notes and textbook photos into interactive quizzes and MCQs instantly.">
+    <meta name="keywords" content="Primo Craft AI, ExamCraft Primo, PrimoCraft AI, Notes to Quiz AI, Interactive Quiz Generator, AI Question Paper Generator, Free Study App">
+    <meta name="author" content="Primo Craft AI">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://github.io/">
+
+    <!-- Social Media & Google Link Preview -->
+    <meta property="og:title" content="Primo Craft AI – Turn Notes into Interactive Quizzes">
+    <meta property="og:description" content="Upload your notes or textbook photos, crop them, and play an AI-generated interactive quiz instantly for free.">
+    <meta property="og:type" content="website">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -53,11 +66,11 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white grid place-items-center font-bold text-xl">
-                    E
+                    P
                 </div>
                 <div>
-                    <h1 class="font-extrabold text-lg">ExamCraft <span class="text-indigo-600">AI</span></h1>
-                    <p class="text-xs text-slate-500">Your notes. Your practice. Your progress.</p>
+                    <h1 class="font-extrabold text-lg">Primo Craft <span class="text-indigo-600">AI</span></h1>
+                    <p class="text-xs text-slate-500">ExamCraft Primo · Notes to Quiz Game</p>
                 </div>
             </div>
             <div class="flex items-center gap-2 sm:gap-3">
@@ -70,7 +83,7 @@
         
         <section class="mb-8">
             <div class="inline-flex items-center gap-2 rounded-full bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 px-3 py-1 text-xs font-semibold mb-4">
-                ● AI-powered interactive quiz
+                ● AI-powered interactive quiz & question generator
             </div>
             <h2 class="text-3xl sm:text-4xl font-black tracking-tight">
                 Turn your notes into an <span class="text-indigo-600">Interactive Quiz.</span>
@@ -222,7 +235,7 @@
         </div>
 
         <footer class="no-print text-center text-xs text-slate-400 py-8">
-            ExamCraft AI · Built for focused learning
+            Primo Craft AI (ExamCraft Primo) · Built for focused learning
         </footer>
     </main>
 
@@ -235,11 +248,11 @@
         let cropper = null;
         let imageQueue = [];
 
-        if (localStorage.getItem('examcraft-theme') === 'dark') {
+        if (localStorage.getItem('primocraft-theme') === 'dark') {
             document.documentElement.classList.add('dark');
         }
 
-        const savedKey = localStorage.getItem('examcraft-gemini-key');
+        const savedKey = localStorage.getItem('primocraft-gemini-key');
         if (savedKey) {
             $('apiKey').value = savedKey;
             $('keyStatus').textContent = '✅ API key saved in this browser.';
@@ -247,18 +260,18 @@
 
         $('themeToggle').addEventListener('click', () => {
             document.documentElement.classList.toggle('dark');
-            localStorage.setItem('examcraft-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+            localStorage.setItem('primocraft-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
         });
 
         $('saveKeyBtn').addEventListener('click', () => {
             const key = $('apiKey').value.trim();
             if (!key) { $('keyStatus').textContent = '⚠️ Please paste an API key first.'; return; }
-            localStorage.setItem('examcraft-gemini-key', key);
+            localStorage.setItem('primocraft-gemini-key', key);
             $('keyStatus').textContent = '✅ API key saved!';
         });
 
         $('clearKeyBtn').addEventListener('click', () => {
-            localStorage.removeItem('examcraft-gemini-key');
+            localStorage.removeItem('primocraft-gemini-key');
             $('apiKey').value = '';
             $('keyStatus').textContent = 'API key cleared.';
         });
@@ -398,7 +411,8 @@ ${notes.slice(0, 30000)}
             const targetUrl = `https://generativelanguage.googleapis.com/v1beta/models/${API_MODEL}:generateContent?key=${apiKey}`;
             const endpoints = [
                 `https://corsproxy.io/?` + encodeURIComponent(targetUrl),
-                `https://api.allorigins.win/raw?url=` + encodeURIComponent(targetUrl)
+                `https://api.allorigins.win/raw?url=` + encodeURIComponent(targetUrl),
+                targetUrl // Direct fallback
             ];
 
             let response = null;
@@ -423,7 +437,7 @@ ${notes.slice(0, 30000)}
 
             try {
                 if (!response || !response.ok) {
-                    throw new Error(payload?.error?.message || `API request failed or network blocked.`);
+                    throw new Error(payload?.error?.message || `API request failed (403/Failed to fetch). Please check your API key.`);
                 }
 
                 const raw = payload?.contents?.[0]?.parts?.[0]?.text || payload?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n');

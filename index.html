@@ -124,7 +124,7 @@
                 $('imageToCrop').src = event.target.result;
                 $('cropModal').classList.remove('hidden');
                 if (cropper) cropper.destroy();
-                cropper = new Cropper($('imageToCrop', { viewMode: 1 }));
+                cropper = new Cropper($('imageToCrop'), { viewMode: 1 });
             };
             reader.readAsDataURL(file);
         });
@@ -136,7 +136,7 @@
             const canvas = cropper.getCroppedCanvas();
             $('cropModal').classList.add('hidden');
             cropper.destroy();
-            $('ocrStatus.textContent') = '🔍 Scanning text via Tesseract OCR...';
+            $('ocrStatus').textContent = '🔍 Scanning text via Tesseract OCR...';
 
             canvas.toBlob(async blob => {
                 try {

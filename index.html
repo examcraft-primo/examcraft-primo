@@ -76,19 +76,27 @@
                 <div id="ocrStatus" class="text-xs text-indigo-400 mb-4 font-medium min-h-[1rem]"></div>
 
                 <!-- CONFIGURATIONS -->
-                <div class="grid grid-cols-2 gap-3 mb-4">
+                <div class="grid grid-cols-3 gap-2 mb-4">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-300 mb-1">Question Type</label>
-                        <select id="questionType" class="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-xs text-slate-200 outline-none">
-                            <option value="MCQ">Multiple Choice (MCQ)</option>
-                            <option value="TrueFalse">True / False</option>
-                            <option value="FillInTheBlanks">Fill in the Blanks</option>
-                            <option value="OneMark">1 Mark Short Q&A</option>
+                        <label class="block text-[11px] font-semibold text-slate-300 mb-1">Type</label>
+                        <select id="questionType" class="w-full rounded-xl border border-slate-700 bg-slate-950 p-2.5 text-[11px] text-slate-200 outline-none">
+                            <option value="MCQ">MCQ</option>
+                            <option value="TrueFalse">True/False</option>
+                            <option value="FillInTheBlanks">Blanks</option>
+                            <option value="OneMark">Short Q</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-300 mb-1">Total Questions</label>
-                        <input id="quantity" type="number" min="1" max="15" value="5" class="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-xs text-slate-200 outline-none" />
+                        <label class="block text-[11px] font-semibold text-slate-300 mb-1">Level</label>
+                        <select id="difficultyLevel" class="w-full rounded-xl border border-slate-700 bg-slate-950 p-2.5 text-[11px] text-slate-200 outline-none">
+                            <option value="Low">Easy</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="Hard">Hard</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-300 mb-1">Count</label>
+                        <input id="quantity" type="number" min="1" max="15" value="5" class="w-full rounded-xl border border-slate-700 bg-slate-950 p-2.5 text-[11px] text-slate-200 outline-none" />
                     </div>
                 </div>
 
@@ -148,7 +156,6 @@
             $('cropModal').classList.add('hidden');
             cropper.destroy();
 
-            // Show live progress bar box
             $('ocrStatusBox').classList.remove('hidden');
             $('ocrProgressBar').style.width = '5%';
             $('ocrPercent').textContent = '5%';
@@ -158,7 +165,6 @@
             canvas.toBlob(async blob => {
                 try {
                     const worker = await Tesseract.createWorker('eng');
-                    
                     const result = await worker.recognize(blob, {}, {
                         logger: m => {
                             if (m.status === 'recognizing text') {
@@ -192,6 +198,7 @@
         $('generateBtn').addEventListener('click', () => {
             const notes = $('notes').value.trim();
             const type = $('questionType').value;
+            const level = $('difficultyLevel').value;
             const qty = parseInt($('quantity').value) || 5;
 
             if (!notes) {
@@ -203,63 +210,80 @@
             $('analysisOutput').innerHTML = '';
             userAnswers = {};
 
-            currentQuizData = generateLocalAIQuiz(notes, type, qty);
-            renderQuizInterface(type);
+            currentQuizData = generateLocalAIQuiz(notes, type, level, qty);
+            renderQuizInterface(type, level);
         });
 
-        function generateLocalAIQuiz(text, type, count) {
+        function generateLocalAIQuiz(text, type, level, count) {
             let sentences = text.split(/[.!?\n]+/).map(s => s.trim()).filter(s => s.length > 8);
             if (sentences.length === 0) sentences = ["Primo Craft AI requires descriptive notes to generate precise questions."];
 
             let questions = [];
             for (let i = 0; i < count; i++) {
                 let sentence = sentences[i % sentences.length];
-                let words = sentence.split(' ');
-                let targetWord = words[Math.floor(words.length / 2)] || "KeyConcept";
+                let words = sentence.split(' ').filter(w => w.length > 3);
+                let targetWord = words[Math.floor(Math.random() * words.length)] || "Concept";
+
+                // Clean question format (Removed "Complete / Identify based on text:" prefix)
+                let cleanSentence = sentence.replace(new RegExp(targetWord, 'gi'), '_____');
 
                 if (type === 'MCQ') {
-                    let fake1 = words[0] || "OptionB";
-                    let fake2 = words[words.length - 1] || "OptionC";
-                    let fake3 = "None of these";
+                    let opt1 = targetWord;
+                    let opt2 = words[(i + 1) % words.length] || "Alternative";
+                    let opt3 = words[(i + 2) % words.length] || "Standard";
+                    let opt4 = "None of the above";
+
+                    if (level === 'Hard') {
+                        opt2 = targetWord + "al";
+                        opt3 = "Sub-" + targetWord;
+                    }
+
                     questions.push({
-                        question: `Complete / Identify based on text: "${sentence.replace(targetWord, '_____')}"`,
-                        options: [`A. ${targetWord}`, `B. ${fake1}`, `C. ${fake2}`, `D. ${fake3}`].sort(() => Math.random() - 0.5),
-                        correct: `A. ${targetWord}`,
-                        explanation: `The correct term mentioned in your notes is "${targetWord}".`,
-                        subtopic: "Core Concept Analysis"
+                        question: `What is the correct term for this context: "${cleanSentence}"?`,
+                        options: [`A. ${opt1}`, `B. ${opt2}`, `C. ${opt3}`, `D. ${opt4}`].sort(() => Math.random() - 0.5),
+                        correct: `A. ${opt1}`,
+                        explanation: `Based on your notes, the precise term is "${targetWord}".`,
+                        subtopic: `${level} Level MCQ`
                     });
                 } else if (type === 'TrueFalse') {
+                    let isTrue = i % 2 === 0;
+                    let displaySentence = isTrue ? sentence : sentence.split(' ').reverse().join(' ');
                     questions.push({
-                        question: `True or False statement: ${sentence}`,
+                        question: `Determine if the following statement is True or False: "${displaySentence}"`,
                         options: ["True", "False"],
-                        correct: "True",
-                        explanation: `Directly supported by your uploaded notes text.`,
-                        subtopic: "Statement Validation"
+                        correct: isTrue ? "True" : "False",
+                        explanation: `This statement is ${isTrue ? 'directly supported' : 'modified/incorrect'} according to your notes text.`,
+                        subtopic: `${level} Level True/False`
                     });
                 } else if (type === 'FillInTheBlanks') {
                     questions.push({
-                        question: `Fill in the missing key term: The concept related to "${words[0]}" is _____ .`,
-                        options: [`A. ${targetWord}`, `B. Alternative`, `C. Standard`, `D. Variable`].sort(() => Math.random() - 0.5),
+                        question: `Fill in the blank in the sentence: "${cleanSentence}"`,
+                        options: [`A. ${targetWord}`, `B. Context`, `C. Variable`, `D. Process`].sort(() => Math.random() - 0.5),
                         correct: `A. ${targetWord}`,
-                        explanation: `The missing blank corresponds to "${targetWord}" from your study material.`,
-                        subtopic: "Fill in Blanks"
+                        explanation: `The missing blank should be filled with "${targetWord}".`,
+                        subtopic: `${level} Level Blank`
                     });
                 } else {
-                    // One Mark Short Q&A
+                    // Short Q&A
                     questions.push({
-                        question: `Short Answer Question: What is the significance of "${targetWord}" described in the chapter?`,
-                        options: [`A. It represents ${targetWord} core mechanism`, `B. It is unrelated`, `C. It decreases value`, `D. None`],
-                        correct: `A. It represents ${targetWord} core mechanism`,
-                        explanation: `As noted in your study text under key highlights.`,
-                        subtopic: "1-Mark Short Question"
+                        question: `Identify the primary role or definition of "${targetWord}" as per your study notes:`,
+                        options: [
+                            `A. It defines the core mechanism of ${targetWord}`, 
+                            `B. It acts as an opposing factor`, 
+                            `C. It has no direct relevance`, 
+                            `D. It minimizes overall output`
+                        ],
+                        correct: `A. It defines the core mechanism of ${targetWord}`,
+                        explanation: `Your notes highlight "${targetWord}" as a core mechanism.`,
+                        subtopic: `${level} Level Short Q`
                     });
                 }
             }
             return questions;
         }
 
-        function renderQuizInterface(type) {
-            $('quizBadge').textContent = `${type} · ${currentQuizData.length} Questions`;
+        function renderQuizInterface(type, level) {
+            $('quizBadge').textContent = `${type} (${level}) · ${currentQuizData.length} Qs`;
             let html = '';
             
             currentQuizData.forEach((q, idx) => {

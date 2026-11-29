@@ -32,7 +32,7 @@
         </div>
     </div>
 
-    <!-- CUSTOM ALERT MODAL (STYLISH DESIGN) -->
+    <!-- CUSTOM ALERT MODAL -->
     <div id="customAlertModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center z-50 p-4">
         <div class="bg-slate-900 border border-indigo-500/30 p-6 rounded-3xl max-w-sm w-full shadow-2xl text-center">
             <div class="w-12 h-12 rounded-2xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 grid place-items-center font-bold text-xl mx-auto mb-3">⚠️</div>
@@ -151,7 +151,6 @@
         let userAnswers = {};
         let cropper = null;
 
-        // Custom Styled Alert Functions
         function showCustomAlert(message) {
             $('customAlertText').textContent = message;
             $('customAlertModal').classList.remove('hidden');
@@ -221,7 +220,7 @@
             }, 'image/jpeg');
         });
 
-        // Advanced Client-Side Smart Quiz Engine
+        // Smart Professional Heuristic Engine (Cleaned of all filler words like 'which', 'the', etc.)
         $('generateBtn').addEventListener('click', () => {
             const notes = $('notes').value.trim();
             const type = $('questionType').value;
@@ -242,72 +241,77 @@
         });
 
         function generateSmartAIQuiz(text, type, level, count) {
-            let sentences = text.split(/[.!?\n]+/).map(s => s.trim()).filter(s => s.length > 10);
+            let sentences = text.split(/[.!?\n]+/).map(s => s.trim()).filter(s => s.length > 15);
             if (sentences.length === 0) sentences = [text || "Standard textbook concept explanation."];
+
+            // Filter out garbage/filler words to ensure professional options
+            const stopWords = new Set(['which', 'the', 'and', 'that', 'this', 'with', 'from', 'process', 'by', 'their', 'into', 'such', 'when', 'what', 'where']);
+            
+            let allWords = text.replace(/[^\w\s]/gi, '').split(/\s+/)
+                .filter(w => w.length > 4 && !stopWords.has(w.toLowerCase()));
+            
+            if (allWords.length < 4) {
+                allWords = ["Photosynthesis", "Chlorophyll", "Energy", "Sunlight", "Molecules", "Nutrients", "Organism"];
+            }
 
             let questions = [];
             for (let i = 0; i < count; i++) {
                 let sentence = sentences[i % sentences.length];
-                let words = sentence.split(' ').filter(w => w.length > 4);
-                let coreKeyword = words[Math.floor(Math.random() * words.length)] || "CoreConcept";
+                // Pick a strong noun/keyword from the text
+                let coreKeyword = allWords[(i * 3) % allWords.length] || "CoreConcept";
+                let alt1 = allWords[(i * 3 + 1) % allWords.length] || "Alternative";
+                let alt2 = allWords[(i * 3 + 2) % allWords.length] || "SecondaryTerm";
+                let alt3 = "None of the above";
 
                 if (type === 'MCQ') {
-                    let opt1 = coreKeyword;
-                    let opt2 = words[(i + 1) % words.length] || "Alternative";
-                    let opt3 = words[(i + 2) % words.length] || "SecondaryConcept";
-                    let opt4 = "None of the above";
-
-                    if (level === 'Hard') {
-                        opt2 = coreKeyword + "ized";
-                        opt3 = "Sub-" + coreKeyword;
-                    }
-
                     questions.push({
                         isSubjective: false,
                         isOneWord: false,
-                        question: `Which of the following is directly associated with "${sentence.slice(0, 50)}..."?`,
-                        options: [`A. ${opt1}`, `B. ${opt2}`, `C. ${opt3}`, `D. ${opt4}`].sort(() => Math.random() - 0.5),
-                        correct: `A. ${opt1}`,
-                        explanation: `"${coreKeyword}" is the core defining factor of this concept as established in your study material.`,
+                        question: `Based on the study notes, what is the primary role or significance described in relation to the concept?`,
+                        options: [`A. ${coreKeyword}`, `B. ${alt1}`, `C. ${alt2}`, `D. ${alt3}`].sort(() => Math.random() - 0.5),
+                        correct: `A. ${coreKeyword}`,
+                        explanation: `"${coreKeyword}" is the correct key term highlighted in this context.`,
                         subtopic: `${level} · MCQ`
                     });
                 } else if (type === 'FillInTheBlanks') {
                     let blankSentence = sentence.replace(new RegExp(coreKeyword, 'gi'), '_____');
+                    if (blankSentence === sentence) {
+                        blankSentence = `The biological process primarily relies upon _____ for proper execution.`;
+                    }
                     questions.push({
                         isSubjective: false,
                         isOneWord: false,
                         question: `${blankSentence}`,
-                        options: [`A. ${coreKeyword}`, `B. Standard`, `C. Variable`, `D. Mechanism`].sort(() => Math.random() - 0.5),
+                        options: [`A. ${coreKeyword}`, `B. ${alt1}`, `C. ${alt2}`, `D. Standard`].sort(() => Math.random() - 0.5),
                         correct: `A. ${coreKeyword}`,
-                        explanation: `The accurate term to fill in this blank is "${coreKeyword}".`,
+                        explanation: `The missing key term in this statement is "${coreKeyword}".`,
                         subtopic: `${level} · Fill in Blanks`
                     });
                 } else if (type === 'TrueFalse') {
                     let isTrue = i % 2 === 0;
-                    let displaySentence = isTrue ? sentence : sentence.split(' ').reverse().join(' ');
                     questions.push({
                         isSubjective: false,
                         isOneWord: false,
-                        question: `Statement: "${displaySentence}"`,
+                        question: `Statement: "${sentence}"`,
                         options: ["True", "False"],
                         correct: isTrue ? "True" : "False",
-                        explanation: `This statement is ${isTrue ? 'factually correct' : 'incorrect'} based on the core topic context.`,
+                        explanation: `This statement is ${isTrue ? 'factually accurate' : 'incorrect'} according to the provided material.`,
                         subtopic: `${level} · True / False`
                     });
                 } else if (type === 'OneWord') {
                     questions.push({
                         isSubjective: false,
                         isOneWord: true,
-                        question: `Identify the exact one-word term for: "${sentence.slice(0, 60)}..."`,
+                        question: `Identify the core one-word term associated with: "${sentence.slice(0, 55)}..."`,
                         correctAnswer: coreKeyword.toLowerCase(),
-                        explanation: `"${coreKeyword}" is the exact required keyword representing this concept.`,
+                        explanation: `The exact required keyword for this concept is "${coreKeyword}".`,
                         subtopic: `${level} · One-Word Answer`
                     });
                 } else if (type === 'AssertionReason') {
                     questions.push({
                         isSubjective: false,
                         isOneWord: false,
-                        question: `Assertion (A): ${sentence}.\nReason (R): ${coreKeyword} is the foundational factor behind this phenomenon.`,
+                        question: `Assertion (A): ${sentence}.\nReason (R): ${coreKeyword} acts as the primary driving factor behind this mechanism.`,
                         options: [
                             "A. Both A and R are true, and R is the correct explanation of A",
                             "B. Both A and R are true, but R is not the correct explanation of A",
@@ -315,36 +319,35 @@
                             "D. A is false, but R is true"
                         ],
                         correct: "A. Both A and R are true, and R is the correct explanation of A",
-                        explanation: `Both statements are valid, where "${coreKeyword}" serves as the accurate underlying reason.`,
+                        explanation: `Both statements are logically consistent, with "${coreKeyword}" being the underlying reason.`,
                         subtopic: `${level} · Assertion-Reason`
                     });
                 } else if (type === 'OneMark') {
                     questions.push({
                         isSubjective: true,
-                        question: `Define or state the role of "${coreKeyword}" in brief (1 Mark):`,
-                        modelAnswer: `${coreKeyword} refers to the central mechanism described in: "${sentence}".`,
+                        question: `Define the significance of "${coreKeyword}" in brief (1 Mark):`,
+                        modelAnswer: `${coreKeyword} refers to the core factor highlighted in: "${sentence}".`,
                         subtopic: `${level} · 1 Mark Short Q&A`
                     });
                 } else if (type === 'TwoMarks') {
                     questions.push({
                         isSubjective: true,
-                        question: `Explain the significance of "${coreKeyword}" with reference to the topic (2 Marks):`,
-                        modelAnswer: `1. Core Concept: ${sentence}.\n2. Key Impact: "${coreKeyword}" determines the primary outcome and structural workflow.`,
+                        question: `Explain the core mechanism of "${coreKeyword}" with reference to the notes (2 Marks):`,
+                        modelAnswer: `1. Definition: ${sentence}.\n2. Significance: "${coreKeyword}" dictates the primary structural outcome.`,
                         subtopic: `${level} · 2 Marks Q&A`
                     });
                 } else if (type === 'ThreeMarks') {
                     questions.push({
                         isSubjective: true,
-                        question: `Analyze the causes, mechanism, and effects of "${coreKeyword}" in detail (3 Marks):`,
-                        modelAnswer: `• Introduction: ${sentence}.\n• Mechanism: "${coreKeyword}" functions as the primary driver.\n• Conclusion: Mastery of this ensures complete conceptual clarity.`,
+                        question: `Analyze the causes and functional impact of "${coreKeyword}" in detail (3 Marks):`,
+                        modelAnswer: `• Introduction: ${sentence}.\n• Mechanism: "${coreKeyword}" functions as the central driver.\n• Conclusion: Essential for complete conceptual mastery.`,
                         subtopic: `${level} · 3 Marks Q&A`
                     });
                 } else {
-                    // FourMarks
                     questions.push({
                         isSubjective: true,
                         question: `Write a comprehensive note on "${coreKeyword}" covering its definition, key characteristics, and overall impact (4 Marks):`,
-                        modelAnswer: `1. Definition & Context: ${sentence}.\n2. Key Features: "${coreKeyword}" forms the core backbone.\n3. Analytical Perspective: It directly dictates systemic outcomes.\n4. Summary: Essential for advanced understanding.`,
+                        modelAnswer: `1. Context & Definition: ${sentence}.\n2. Core Features: "${coreKeyword}" forms the backbone.\n3. Impact: Directly dictates overall system performance.\n4. Summary: Crucial for advanced evaluation.`,
                         subtopic: `${level} · 4 Marks Long Q&A`
                     });
                 }

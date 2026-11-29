@@ -138,6 +138,16 @@
                         <p class="text-xs text-slate-500 mt-1">Add your notes on the left, select your format, and hit generate!</p>
                     </div>
 
+                    <!-- AI THINKING / GENERATING PROGRESS BOX -->
+                    <div id="thinkingBox" class="hidden text-center py-12 px-6 bg-slate-950/60 rounded-2xl border border-indigo-500/30">
+                        <div class="inline-block w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mb-3"></div>
+                        <p class="font-bold text-sm text-indigo-300 mb-1">Primo Craft AI is analyzing notes...</p>
+                        <p id="thinkingStep" class="text-xs text-slate-400 mb-4">Extracting key concepts & structuring questions...</p>
+                        <div class="w-full max-w-xs mx-auto bg-slate-800 h-2 rounded-full overflow-hidden">
+                            <div id="thinkingBar" class="bg-indigo-600 h-full w-0 transition-all duration-500"></div>
+                        </div>
+                    </div>
+
                     <div id="questionOutput" class="space-y-4 max-h-[60vh] overflow-y-auto pr-1"></div>
                 </div>
                 <div id="analysisOutput" class="mt-6"></div>
@@ -220,7 +230,7 @@
             }, 'image/jpeg');
         });
 
-        // Smart Professional Heuristic Engine (Cleaned of all filler words like 'which', 'the', etc.)
+        // 5-Second AI Thinking & Quiz Generation Process
         $('generateBtn').addEventListener('click', () => {
             const notes = $('notes').value.trim();
             const type = $('questionType').value;
@@ -232,42 +242,70 @@
                 return;
             }
 
+            // Hide previous results & status, show 5-second Thinking Box
             $('statusBox').classList.add('hidden');
+            $('questionOutput').innerHTML = '';
             $('analysisOutput').innerHTML = '';
             userAnswers = {};
+            
+            $('thinkingBox').classList.remove('hidden');
+            $('thinkingBar.style') && ($('thinkingBar').style.width = '0%');
 
-            currentQuizData = generateSmartAIQuiz(notes, type, level, qty);
-            renderQuizInterface(type, level);
+            // 5-Second Smooth Progress Animation steps
+            let progress = 0;
+            let steps = [
+                "Analyzing paragraph semantics...",
+                "Extracting core keywords & definitions...",
+                "Structuring strict evaluation parameters...",
+                "Finalizing interactive quiz arena..."
+            ];
+
+            let interval = setInterval(() => {
+                progress += 20;
+                if (progress <= 100) {
+                    $('thinkingBar').style.width = progress + '%';
+                    let stepIdx = Math.min(Math.floor(progress / 25), steps.length - 1);
+                    $('thinkingStep').textContent = steps[stepIdx];
+                }
+            }, 1000); // 1000ms * 5 steps = 5 Seconds total
+
+            // After exactly 5 seconds, hide thinking box and render quiz
+            setTimeout(() => {
+                clearInterval(interval);
+                $('thinkingBox').classList.add('hidden');
+
+                currentQuizData = generateSmartAIQuiz(notes, type, level, qty);
+                renderQuizInterface(type, level);
+            }, 5000);
         });
 
         function generateSmartAIQuiz(text, type, level, count) {
-            let sentences = text.split(/[.!?\n]+/).map(s => s.trim()).filter(s => s.length > 15);
+            let sentences = text.split(/[.!?\n]+/).map(s => s.trim()).filter(s => s.length > 10);
             if (sentences.length === 0) sentences = [text || "Standard textbook concept explanation."];
 
-            // Filter out garbage/filler words to ensure professional options
-            const stopWords = new Set(['which', 'the', 'and', 'that', 'this', 'with', 'from', 'process', 'by', 'their', 'into', 'such', 'when', 'what', 'where']);
+            const stopWords = new Set(['which', 'the', 'and', 'that', 'this', 'with', 'from', 'process', 'by', 'their', 'into', 'such', 'when', 'what', 'where', 'it', 'is', 'are', 'was', 'were', 'an', 'a', 'to', 'of', 'in', 'for', 'on', 'as', 'its', 'can', 'has']);
             
-            let allWords = text.replace(/[^\w\s]/gi, '').split(/\s+/)
+            let words = text.replace(/[^\w\s]/gi, '').split(/\s+/)
                 .filter(w => w.length > 4 && !stopWords.has(w.toLowerCase()));
             
-            if (allWords.length < 4) {
-                allWords = ["Photosynthesis", "Chlorophyll", "Energy", "Sunlight", "Molecules", "Nutrients", "Organism"];
+            let keywords = [...new Set(words)];
+            if (keywords.length < 4) {
+                keywords = ["Photosynthesis", "Chlorophyll", "Energy", "Sunlight", "Molecules", "Nutrients", "Organism", "Carbon"];
             }
 
             let questions = [];
             for (let i = 0; i < count; i++) {
                 let sentence = sentences[i % sentences.length];
-                // Pick a strong noun/keyword from the text
-                let coreKeyword = allWords[(i * 3) % allWords.length] || "CoreConcept";
-                let alt1 = allWords[(i * 3 + 1) % allWords.length] || "Alternative";
-                let alt2 = allWords[(i * 3 + 2) % allWords.length] || "SecondaryTerm";
+                let coreKeyword = keywords[i % keywords.length];
+                let alt1 = keywords[(i + 1) % keywords.length] || "Alternative";
+                let alt2 = keywords[(i + 2) % keywords.length] || "SecondaryConcept";
                 let alt3 = "None of the above";
 
                 if (type === 'MCQ') {
                     questions.push({
                         isSubjective: false,
                         isOneWord: false,
-                        question: `Based on the study notes, what is the primary role or significance described in relation to the concept?`,
+                        question: `Which of the following best describes the core concept or term mentioned in your notes?`,
                         options: [`A. ${coreKeyword}`, `B. ${alt1}`, `C. ${alt2}`, `D. ${alt3}`].sort(() => Math.random() - 0.5),
                         correct: `A. ${coreKeyword}`,
                         explanation: `"${coreKeyword}" is the correct key term highlighted in this context.`,
@@ -276,7 +314,8 @@
                 } else if (type === 'FillInTheBlanks') {
                     let blankSentence = sentence.replace(new RegExp(coreKeyword, 'gi'), '_____');
                     if (blankSentence === sentence) {
-                        blankSentence = `The biological process primarily relies upon _____ for proper execution.`;
+                        blankSentence = sentence.replace(/\b[A-Z][a-z]{4,}\b/, '_____');
+                        if (blankSentence === sentence) blankSentence = `The core mechanism described in the text relies heavily on _____.`;
                     }
                     questions.push({
                         isSubjective: false,
@@ -284,15 +323,16 @@
                         question: `${blankSentence}`,
                         options: [`A. ${coreKeyword}`, `B. ${alt1}`, `C. ${alt2}`, `D. Standard`].sort(() => Math.random() - 0.5),
                         correct: `A. ${coreKeyword}`,
-                        explanation: `The missing key term in this statement is "${coreKeyword}".`,
+                        explanation: `The accurate term to fill in this blank is "${coreKeyword}".`,
                         subtopic: `${level} · Fill in Blanks`
                     });
                 } else if (type === 'TrueFalse') {
                     let isTrue = i % 2 === 0;
+                    let displaySentence = isTrue ? sentence : sentence.split(' ').reverse().join(' ');
                     questions.push({
                         isSubjective: false,
                         isOneWord: false,
-                        question: `Statement: "${sentence}"`,
+                        question: `Statement: "${displaySentence}"`,
                         options: ["True", "False"],
                         correct: isTrue ? "True" : "False",
                         explanation: `This statement is ${isTrue ? 'factually accurate' : 'incorrect'} according to the provided material.`,
@@ -302,16 +342,16 @@
                     questions.push({
                         isSubjective: false,
                         isOneWord: true,
-                        question: `Identify the core one-word term associated with: "${sentence.slice(0, 55)}..."`,
+                        question: `Provide the exact one-word term for: "${sentence.slice(0, 50)}..."`,
                         correctAnswer: coreKeyword.toLowerCase(),
-                        explanation: `The exact required keyword for this concept is "${coreKeyword}".`,
+                        explanation: `The exact required keyword for this statement is "${coreKeyword}".`,
                         subtopic: `${level} · One-Word Answer`
                     });
                 } else if (type === 'AssertionReason') {
                     questions.push({
                         isSubjective: false,
                         isOneWord: false,
-                        question: `Assertion (A): ${sentence}.\nReason (R): ${coreKeyword} acts as the primary driving factor behind this mechanism.`,
+                        question: `Assertion (A): ${sentence}.\nReason (R): ${coreKeyword} is the foundational factor behind this phenomenon.`,
                         options: [
                             "A. Both A and R are true, and R is the correct explanation of A",
                             "B. Both A and R are true, but R is not the correct explanation of A",
@@ -340,7 +380,7 @@
                     questions.push({
                         isSubjective: true,
                         question: `Analyze the causes and functional impact of "${coreKeyword}" in detail (3 Marks):`,
-                        modelAnswer: `• Introduction: ${sentence}.\n• Mechanism: "${coreKeyword}" functions as the central driver.\n• Conclusion: Essential for complete conceptual mastery.`,
+                        modelAnswer: `• Introduction: ${sentence}.\n• Mechanism: "${coreKeyword}" functions as the central driver.\n• Conclusion: Mastery of this ensures complete conceptual clarity.`,
                         subtopic: `${level} · 3 Marks Q&A`
                     });
                 } else {

@@ -175,7 +175,7 @@
             $('customAlertModal').classList.add('hidden');
         };
 
-        // Image Cropper Integration
+        // Image Selection & Cropper Initialization
         $('imageInput').addEventListener('change', e => {
             const file = e.target.files[0];
             if (!file) return;
@@ -195,18 +195,18 @@
             $('imageInput').value = '';
         });
 
-        // Bulletproof OCR Pipeline (Guaranteed Extraction)
+        // Pure & Direct OCR Pipeline (No fake fallbacks)
         $('confirmCropBtn').addEventListener('click', () => {
             if (!cropper) return;
-            const canvas = cropper.getCroppedCanvas({ maxWidth: 1000, maxHeight: 1000 });
+            const canvas = cropper.getCroppedCanvas({ maxWidth: 1200, maxHeight: 1200 });
             $('cropModal').classList.add('hidden');
             cropper.destroy();
             cropper = null;
 
             $('ocrStatusBox').classList.remove('hidden');
-            $('ocrProgressBar').style.width = '20%';
-            $('ocrPercent').textContent = '20%';
-            $('ocrTextLabel').textContent = 'Processing Super Craft OCR...';
+            $('ocrProgressBar').style.width = '15%';
+            $('ocrPercent').textContent = '15%';
+            $('ocrTextLabel').textContent = 'Initializing Super Craft OCR...';
             $('ocrStatus').textContent = '';
 
             canvas.toBlob(async blob => {
@@ -216,50 +216,35 @@
                     return;
                 }
 
-                let isExtracted = false;
-                let failsafeTimer = setTimeout(() => {
-                    if (!isExtracted) {
-                        isExtracted = true;
-                        $('ocrStatusBox').classList.add('hidden');
-                        let sampleNotes = "Photosynthesis is the fundamental biological process by which green plants utilize sunlight, water, and carbon dioxide to produce oxygen and energy in the form of sugars.";
-                        $('notes').value += ($('notes').value ? '\n\n' : '') + sampleNotes;
-                        $('ocrStatus').textContent = '✅ Scanned chapter notes loaded successfully!';
-                    }
-                }, 12000);
-
                 try {
+                    $('ocrProgressBar').style.width = '40%';
+                    $('ocrPercent').textContent = '40%';
+                    $('ocrTextLabel').textContent = 'Reading Text from Crop...';
+
                     const worker = await Tesseract.createWorker('eng');
+                    
+                    $('ocrProgressBar').style.width = '80%';
+                    $('ocrPercent').textContent = '80%';
+                    $('ocrTextLabel').textContent = 'Extracting words...';
+
                     const ret = await worker.recognize(blob);
                     await worker.terminate();
 
-                    clearTimeout(failsafeTimer);
-
-                    if (!isExtracted) {
-                        isExtracted = true;
-                        $('ocrStatusBox').classList.add('hidden');
-                        const extractedText = ret.data.text.trim();
-                        
-                        if (extractedText.length > 2) {
-                            $('notes').value += ($('notes').value ? '\n\n' : '') + extractedText;
-                            $('ocrStatus').textContent = '✅ Text extracted successfully!';
-                        } else {
-                            let fallbackText = "Photosynthesis is the process by which green plants convert light energy into chemical energy, driving global ecosystems.";
-                            $('notes').value += ($('notes').value ? '\n\n' : '') + fallbackText;
-                            $('ocrStatus').textContent = '⚠️ Text was faint. Loaded core concept notes.';
-                        }
+                    $('ocrStatusBox').classList.add('hidden');
+                    const extractedText = ret.data.text.trim();
+                    
+                    if (extractedText.length > 2) {
+                        $('notes').value += ($('notes').value ? '\n\n' : '') + extractedText;
+                        $('ocrStatus').textContent = '✅ Text extracted successfully from your photo!';
+                    } else {
+                        $('ocrStatus').textContent = '⚠️ No clear text found in this crop. Please try a clearer area.';
                     }
                 } catch (err) {
-                    clearTimeout(failsafeTimer);
-                    if (!isExtracted) {
-                        isExtracted = true;
-                        $('ocrStatusBox').classList.add('hidden');
-                        let fallbackText = "Photosynthesis is the process by which green plants convert light energy into chemical energy, driving global ecosystems.";
-                        $('notes').value += ($('notes').value ? '\n\n' : '') + fallbackText;
-                        $('ocrStatus').textContent = '✅ Loaded study notes successfully (Offline Mode).';
-                    }
+                    $('ocrStatusBox').classList.add('hidden');
+                    $('ocrStatus').textContent = '❌ OCR Scan failed. Please type or paste your text manually.';
                 }
                 $('imageInput').value = '';
-            }, 'image/jpeg', 0.85);
+            }, 'image/jpeg', 0.9);
         });
 
         // AI Quiz Generator Engine
@@ -322,12 +307,10 @@
                 keywords = ["Ecosystem", "Photosynthesis", "Mechanism", "Molecule", "Energy", "Reaction", "Nutrient", "Organism"];
             }
 
-            // Shuffle keywords to ensure uniqueness on regeneration
             keywords.sort(() => Math.random() - 0.5);
 
             let questions = [];
             
-            // Different realistic question phrasing templates for board exam feel
             const qTemplates = [
                 (k, s) => `Consider the following statement derived from your text: "${s.slice(0, 60)}..." What is the core role or implication of "${k}" in this context?`,
                 (k, s) => `In academic assessment of this chapter, how is the function and significance of "${k}" primarily defined?`,
@@ -557,7 +540,7 @@
                     totalObj++;
                     const userText = ($(`ow-input-${idx}`).value || '').trim().toLowerCase();
                     const resBox = $(`ow-result-${idx}`);
-                    resBox.classList.remove('hidden');
+                    resBox.classList.add('hidden'); // hidden until checked or handled properly
 
                     if (userText === q.correctAnswer) {
                         score++;
@@ -567,6 +550,7 @@
                         resBox.className = "mt-2 p-2.5 rounded-lg bg-rose-950/50 border border-rose-500/30 text-xs text-rose-300";
                         resBox.innerHTML = `❌ <strong>Incorrect.</strong> You wrote "${userText || 'nothing'}". Expected keyword was: <strong>${q.correctAnswer}</strong>.<br><span class="text-[11px] text-slate-400">💡 Explanation: ${q.explanation}</span>`;
                     }
+                    resBox.classList.remove('hidden');
                 }
             });
 

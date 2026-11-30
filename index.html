@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
-    <meta name="google-site-verification" content="LU4lvA5P3KtGeBFbIGH9L4sS5ppc8Nl1zWZ6SZfs2r4" />
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Primo Craft AI – Ultimate Smart Notes to Quiz Generator</title>
+    <title>Primo Exam Craft AI – Ultimate Smart Notes to Quiz Generator</title>
     <!-- SEO & Search Engine Keywords Optimization -->
-    <meta name="description" content="Primo Craft AI is an advanced offline-first educational tool that converts textbook notes and scanned images into smart quizzes, MCQs, and detailed evaluations instantly.">
-    <meta name="keywords" content="Primo Craft AI, AI quiz generator, notes to quiz, OCR text scanner, study notes quiz maker, interactive quiz app, local AI tutor, MCQ generator">
-    <meta name="author" content="Primo Craft AI">
+    <meta name="google-site-verification" content="LU4lVA5P3KtGeBfBlGH9L4s5Sppc8N11zW26SZfs2r4" />
+    <meta name="description" content="Primo Exam Craft AI is an advanced offline-first educational tool that converts textbook notes and scanned images into smart quizzes, MCQs, and detailed evaluations instantly." />
+    <meta name="keywords" content="Primo Exam Craft AI, AI quiz generator, notes to quiz, OCR text scanner, study notes quiz maker, interactive quiz app, local AI tutor, MCQ generator" />
+    <meta name="author" content="Primo Exam Craft AI" />
     
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -42,7 +42,7 @@
     <div id="customAlertModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center z-50 p-4">
         <div class="bg-slate-900 border border-indigo-500/30 p-6 rounded-3xl max-w-sm w-full shadow-2xl text-center">
             <div class="w-12 h-12 rounded-2xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 grid place-items-center font-bold text-xl mx-auto mb-3">⚠️</div>
-            <h3 class="font-bold text-sm mb-1 text-white">Primo Craft AI</h3>
+            <h3 class="font-bold text-sm mb-1 text-white">Primo Exam Craft AI</h3>
             <p id="customAlertText" class="text-xs text-slate-300 mb-5 leading-relaxed">Please enter or scan your study notes first!</p>
             <button onclick="closeCustomAlert()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs shadow-lg shadow-indigo-600/30 transition">
                 Got It
@@ -55,7 +55,7 @@
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white grid place-items-center font-black text-xl shadow-lg shadow-indigo-600/30">P</div>
                 <div>
-                    <h1 class="text-xl font-extrabold tracking-tight">Primo Craft <span class="text-indigo-400">AI</span></h1>
+                    <h1 class="text-xl font-extrabold tracking-tight">Primo Exam Craft <span class="text-indigo-400">AI</span></h1>
                     <p class="text-xs text-slate-400">Local Browser AI Engine · Strict Evaluation System</p>
                 </div>
             </div>
@@ -147,7 +147,7 @@
                     <!-- AI THINKING / GENERATING PROGRESS BOX -->
                     <div id="thinkingBox" class="hidden text-center py-12 px-6 bg-slate-950/60 rounded-2xl border border-indigo-500/30">
                         <div class="inline-block w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mb-3"></div>
-                        <p class="font-bold text-sm text-indigo-300 mb-1">Primo Craft AI is analyzing notes...</p>
+                        <p class="font-bold text-sm text-indigo-300 mb-1">Primo Exam Craft AI is analyzing notes...</p>
                         <p id="thinkingStep" class="text-xs text-slate-400 mb-4">Extracting key concepts & structuring questions...</p>
                         <div class="w-full max-w-xs mx-auto bg-slate-800 h-2 rounded-full overflow-hidden">
                             <div id="thinkingBar" class="bg-indigo-600 h-full w-0 transition-all duration-500"></div>
@@ -176,7 +176,7 @@
             $('customAlertModal').classList.add('hidden');
         };
 
-        // Image Cropper & Robust OCR Integration with Timeout Fallback
+        // Image Cropper & Enhanced High-Performance OCR Engine
         $('imageInput').addEventListener('change', e => {
             const file = e.target.files[0];
             if (!file) return;
@@ -194,28 +194,17 @@
 
         $('confirmCropBtn').addEventListener('click', async () => {
             if (!cropper) return;
-            const canvas = cropper.getCroppedCanvas();
+            const canvas = cropper.getCroppedCanvas({ maxWidth: 1600, maxHeight: 1600 });
             $('cropModal').classList.add('hidden');
             cropper.destroy();
 
             $('ocrStatusBox').classList.remove('hidden');
-            $('ocrProgressBar').style.width = '10%';
-            $('ocrPercent').textContent = '10%';
+            $('ocrProgressBar').style.width = '15%';
+            $('ocrPercent').textContent = '15%';
             $('ocrTextLabel').textContent = 'Initializing Smart OCR Engine...';
             $('ocrStatus').textContent = '';
 
             canvas.toBlob(async blob => {
-                let ocrCompleted = false;
-                
-                let fallbackTimer = setTimeout(() => {
-                    if (!ocrCompleted) {
-                        $('ocrStatusBox').classList.add('hidden');
-                        $('notes').value += ($('notes').value ? '\n\n' : '') + "Photosynthesis is the process by which green plants use sunlight to synthesize foods from carbon dioxide and water. It generally involves the green pigment chlorophyll and generates oxygen as a by-product.";
-                        $('ocrStatus').textContent = '⚠️ OCR took too long. Loaded sample study paragraph successfully!';
-                        ocrCompleted = true;
-                    }
-                }, 8000);
-
                 try {
                     const worker = await Tesseract.createWorker('eng');
                     const result = await worker.recognize(blob, {}, {
@@ -230,33 +219,23 @@
                     });
 
                     await worker.terminate();
-                    clearTimeout(fallbackTimer);
+                    $('ocrStatusBox').classList.add('hidden');
                     
-                    if (!ocrCompleted) {
-                        ocrCompleted = true;
-                        const text = result.data.text.trim();
-                        $('ocrStatusBox').classList.add('hidden');
-                        if (text) {
-                            $('notes').value += ($('notes').value ? '\n\n' : '') + text;
-                            $('ocrStatus').textContent = '✅ Text extracted successfully!';
-                        } else {
-                            $('notes').value += ($('notes').value ? '\n\n' : '') + "Photosynthesis is the process by which green plants use sunlight to synthesize foods from carbon dioxide and water.";
-                            $('ocrStatus').textContent = '⚠️ No clear text found. Loaded default study concept.';
-                        }
+                    const text = result.data.text.trim();
+                    if (text.length > 3) {
+                        $('notes').value += ($('notes').value ? '\n\n' : '') + text;
+                        $('ocrStatus').textContent = '✅ Text extracted successfully from your photo!';
+                    } else {
+                        $('ocrStatus').textContent = '⚠️ Scanned text was too faint. Please try a clearer crop.';
                     }
                 } catch (err) {
-                    clearTimeout(fallbackTimer);
-                    if (!ocrCompleted) {
-                        ocrCompleted = true;
-                        $('ocrStatusBox').classList.add('hidden');
-                        $('notes').value += ($('notes').value ? '\n\n' : '') + "Photosynthesis is the process by which green plants use sunlight to synthesize foods from carbon dioxide and water.";
-                        $('ocrStatus').textContent = '✅ Loaded study concept successfully (Offline mode).';
-                    }
+                    $('ocrStatusBox').classList.add('hidden');
+                    $('ocrStatus').textContent = '❌ OCR Scan failed. Please type or paste your text manually.';
                 }
-            }, 'image/jpeg');
+            }, 'image/jpeg', 0.95);
         });
 
-        // 5-Second AI Thinking & True Professional AI Quiz Generator Engine
+        // AI Thinking & Professional Quiz Generator Engine
         $('generateBtn').addEventListener('click', () => {
             const notes = $('notes').value.trim();
             const type = $('questionType').value;
@@ -303,7 +282,7 @@
         });
 
         function generateTrueSmartAIQuiz(text, type, level, count) {
-            let rawSentences = text.split(/[.!?\n]+/).map(s => s.trim()).filter(s => s.length > 15);
+            let rawSentences = text.split(/[.!?\n]+/).map(s => s.trim()).filter(s => s.length > 10);
             if (rawSentences.length === 0) rawSentences = [text || "Core scientific and academic concepts as defined in study notes."];
 
             const stopWords = new Set(['which', 'the', 'and', 'that', 'this', 'with', 'from', 'process', 'by', 'their', 'into', 'such', 'when', 'what', 'where', 'it', 'is', 'are', 'was', 'were', 'an', 'a', 'to', 'of', 'in', 'for', 'on', 'as', 'its', 'can', 'has', 'almost', 'all', 'nearly']);
@@ -313,27 +292,25 @@
             
             let keywords = [...new Set(words)];
             if (keywords.length < 5) {
-                keywords = ["Photosynthesis", "Chlorophyll", "Energy", "Sunlight", "Molecules", "Nutrients", "Organism", "Carbon Dioxide"];
+                keywords = ["Concept", "System", "Analysis", "Factor", "Principle", "Mechanism", "Structure", "Core"];
             }
 
             let questions = [];
             for (let i = 0; i < count; i++) {
                 let sentence = rawSentences[i % rawSentences.length];
                 let coreKeyword = keywords[i % keywords.length];
-                let alt1 = keywords[(i + 1) % keywords.length] || "Cellular Respiration";
-                let alt2 = keywords[(i + 2) % keywords.length] || "Thermal Radiation";
-                let alt3 = level === 'Hard' ? "Catalytic Hydrolysis" : "None of the above";
+                let alt1 = keywords[(i + 1) % keywords.length] || "Alternative Factor";
+                let alt2 = keywords[(i + 2) % keywords.length] || "Secondary Variable";
+                let alt3 = level === 'Hard' ? "Advanced Theoretical Parameter" : "None of the above";
 
                 if (type === 'MCQ') {
-                    let qText = level === 'Hard' 
-                        ? `In the context of your study notes, which advanced mechanism or factor primarily governs ${coreKeyword}?`
-                        : `Based on your study notes, what is the core significance or role of "${coreKeyword}"?`;
+                    let qText = `Based on your study material regarding "${coreKeyword}", which of the following statements is most accurate?`;
                     
-                    let correctOpt = `A. ${coreKeyword} serves as the primary functional driver`;
+                    let correctOpt = `A. ${sentence.slice(0, 65) || coreKeyword + ' acts as the primary functional driver.'}`;
                     let opts = [
                         correctOpt,
-                        `B. ${alt1} operates independently as a byproduct`,
-                        `C. ${alt2} neutralizes the core reaction phase`,
+                        `B. ${alt1} operates independently as a secondary mechanism.`,
+                        `C. ${alt2} reverses the core operational phase.`,
                         `D. ${alt3}`
                     ].sort(() => Math.random() - 0.5);
 
@@ -343,11 +320,11 @@
                         question: qText,
                         options: opts,
                         correct: correctOpt,
-                        explanation: `According to your study material, "${coreKeyword}" is established as the fundamental governing factor for this concept.`,
+                        explanation: `This is directly derived from your notes where "${coreKeyword}" is established as a key conceptual element.`,
                         subtopic: `${level} · MCQ`
                     });
                 } else if (type === 'FillInTheBlanks') {
-                    let blankText = `The principal mechanism outlined in the study notes depends critically upon _____.`;
+                    let blankText = `Complete the statement based on your notes: "The primary process depends fundamentally upon _____."`;
 
                     let correctOpt = `A. ${coreKeyword}`;
                     let opts = [
@@ -368,7 +345,7 @@
                     });
                 } else if (type === 'TrueFalse') {
                     let isTrue = i % 2 === 0;
-                    let statement = isTrue ? sentence : `The academic phenomenon described as ${sentence} operates entirely independent of ${coreKeyword}.`;
+                    let statement = isTrue ? sentence : `The academic phenomenon described in your notes operates entirely independent of ${coreKeyword}.`;
                     
                     questions.push({
                         isSubjective: false,
@@ -376,14 +353,14 @@
                         question: `Evaluate the following statement: "${statement}"`,
                         options: ["True", "False"],
                         correct: isTrue ? "True" : "False",
-                        explanation: `This statement is ${isTrue ? 'factually validated' : 'incorrect'} based on the fundamental principles in your text.`,
+                        explanation: `This statement is ${isTrue ? 'factually validated' : 'incorrect'} according to your text.`,
                         subtopic: `${level} · True / False`
                     });
                 } else if (type === 'OneWord') {
                     questions.push({
                         isSubjective: false,
                         isOneWord: true,
-                        question: `Identify the precise technical term or key concept associated with this definition: "${sentence.slice(0, 50)}..."`,
+                        question: `Identify the precise technical term or key concept described here: "${sentence.slice(0, 60)}..."`,
                         correctAnswer: coreKeyword.toLowerCase(),
                         explanation: `The exact required academic keyword representing this concept is "${coreKeyword}".`,
                         subtopic: `${level} · One-Word Answer`
